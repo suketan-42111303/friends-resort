@@ -10,6 +10,7 @@ app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
 app.use(express.json())
 
 app.use('/api/health', require('./routes/health'))
+app.use('/api/rooms',  require('./routes/rooms'))
 
 // Warm up the database on startup
 getDb().then(() => {
