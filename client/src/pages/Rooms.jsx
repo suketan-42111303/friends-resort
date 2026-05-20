@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { rooms } from '../data/rooms'
+import FadeImage from '../components/FadeImage'
 
 const GOLD   = '#c9a84c'
 const GOLD_LT = '#e0c472'
@@ -8,23 +9,38 @@ const NAVY_DEEP = '#060e1a'
 
 const FLOOR_NAMES = { 1: 'Ground Floor', 2: 'Second Floor', 3: 'Third Floor' }
 
-const CARD_GRADIENTS = {
+// Gradient shown while image loads or on error
+const CARD_FALLBACK = {
   1: 'linear-gradient(145deg, #0a1628 0%, #1a3a6e 55%, #0d2550 100%)',
   2: 'linear-gradient(145deg, #0d1f3c 0%, #1a3060 55%, #162b50 100%)',
   3: 'linear-gradient(145deg, #060e1a 0%, #0d1f3c 55%, #0a1a30 100%)',
 }
 
-function BedIcon() {
-  return (
-    <svg viewBox="0 0 48 36" fill="none" stroke="currentColor" strokeWidth="1.5" width="52" height="40">
-      <rect x="2" y="14" width="44" height="20" rx="2" strokeLinecap="round" />
-      <rect x="2" y="14" width="44" height="6" rx="1" />
-      <path d="M8 14V8a2 2 0 012-2h28a2 2 0 012 2v6" strokeLinecap="round" />
-      <line x1="2"  y1="28" x2="2"  y2="34" strokeLinecap="round" />
-      <line x1="46" y1="28" x2="46" y2="34" strokeLinecap="round" />
-      <path d="M10 14V10h10v4M28 14V10h10v4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+// Pool of images per room category, cycled by room number for variety
+const IMG_POOLS = {
+  balcony: [
+    'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&q=80',
+  ],
+  beds1: [
+    'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800&q=80',
+    'https://images.unsplash.com/photo-1586105251261-72a756497a11?w=800&q=80',
+  ],
+  beds2: [
+    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800&q=80',
+    'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800&q=80',
+    'https://images.unsplash.com/photo-1566665797739-1674de7a421a?w=800&q=80',
+    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80',
+  ],
+  beds3: [
+    'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800&q=80',
+    'https://images.unsplash.com/photo-1568495248636-6432b97bd949?w=800&q=80',
+  ],
+}
+
+function getRoomImage(room) {
+  if (room.balcony) return IMG_POOLS.balcony[0]
+  const pool = IMG_POOLS[`beds${room.beds}`] ?? IMG_POOLS.beds2
+  return pool[room.number % pool.length]
 }
 
 function RoomCard({ room }) {
@@ -47,49 +63,53 @@ function RoomCard({ room }) {
       }}
     >
       {/* Card image area */}
-      <div style={{ position: 'relative', height: 180, background: CARD_GRADIENTS[room.floor], flexShrink: 0 }}>
-        {/* Grid overlay */}
-        <div style={{
-          position: 'absolute', inset: 0, opacity: 0.07,
-          backgroundImage: `linear-gradient(rgba(201,168,76,.6) 1px, transparent 1px),
-                            linear-gradient(90deg, rgba(201,168,76,.6) 1px, transparent 1px)`,
-          backgroundSize: '32px 32px',
-        }} />
-        {/* Glow on hover */}
+      <div style={{ position: 'relative', height: 200, flexShrink: 0, overflow: 'hidden' }}>
+        {/* Real photo with gradient fallback */}
+        <FadeImage
+          src={getRoomImage(room)}
+          alt={`Room ${room.number}`}
+          fallback={CARD_FALLBACK[room.floor]}
+        />
+
+        {/* Dark scrim for badge legibility */}
         <div style={{
           position: 'absolute', inset: 0,
-          background: `radial-gradient(ellipse at center, rgba(201,168,76,${hovered ? 0.08 : 0}) 0%, transparent 65%)`,
-          transition: 'background .3s',
+          background: 'linear-gradient(to bottom, rgba(6,14,26,0.3) 0%, transparent 40%, rgba(6,14,26,0.15) 100%)',
+          zIndex: 2,
         }} />
-        {/* Bed icon */}
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.18)' }}>
-          <BedIcon />
-        </div>
+
+        {/* Gold hover glow */}
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: `radial-gradient(ellipse at center, rgba(201,168,76,${hovered ? 0.18 : 0}) 0%, transparent 65%)`,
+          transition: 'background .35s',
+          zIndex: 3,
+        }} />
 
         {/* AC badge */}
-        <div style={{ position: 'absolute', top: 12, left: 12 }}>
+        <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 4 }}>
           {room.ac ? (
             <span style={{ background: GOLD, color: NAVY, fontSize: 9, fontWeight: 700, padding: '3px 8px', borderRadius: 3, letterSpacing: '2px', textTransform: 'uppercase' }}>
               AC
             </span>
           ) : (
-            <span style={{ background: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)', fontSize: 9, fontWeight: 600, padding: '3px 8px', borderRadius: 3, letterSpacing: '2px', textTransform: 'uppercase', border: '1px solid rgba(255,255,255,0.2)' }}>
+            <span style={{ background: 'rgba(6,14,26,0.75)', color: 'rgba(255,255,255,0.82)', fontSize: 9, fontWeight: 600, padding: '3px 8px', borderRadius: 3, letterSpacing: '2px', textTransform: 'uppercase', border: '1px solid rgba(255,255,255,0.22)', backdropFilter: 'blur(4px)' }}>
               Non-AC
             </span>
           )}
         </div>
 
         {/* Room number badge */}
-        <div style={{ position: 'absolute', top: 12, right: 12 }}>
-          <span style={{ background: 'rgba(10,22,40,0.8)', color: GOLD, fontSize: 9, fontWeight: 600, padding: '3px 8px', borderRadius: 3, letterSpacing: '2px', border: `1px solid rgba(201,168,76,0.35)` }}>
+        <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 4 }}>
+          <span style={{ background: 'rgba(6,14,26,0.82)', color: GOLD, fontSize: 9, fontWeight: 600, padding: '3px 8px', borderRadius: 3, letterSpacing: '2px', border: `1px solid rgba(201,168,76,0.38)`, backdropFilter: 'blur(4px)' }}>
             #{room.number}
           </span>
         </div>
 
         {/* Balcony badge */}
         {room.balcony && (
-          <div style={{ position: 'absolute', bottom: 12, right: 12 }}>
-            <span style={{ background: 'rgba(201,168,76,0.18)', color: GOLD, fontSize: 9, padding: '3px 9px', borderRadius: 3, border: `1px solid rgba(201,168,76,0.4)`, letterSpacing: '1.5px' }}>
+          <div style={{ position: 'absolute', bottom: 12, right: 12, zIndex: 4 }}>
+            <span style={{ background: 'rgba(201,168,76,0.22)', color: GOLD, fontSize: 9, padding: '3px 9px', borderRadius: 3, border: `1px solid rgba(201,168,76,0.45)`, letterSpacing: '1.5px', backdropFilter: 'blur(4px)' }}>
               ✦ Balcony
             </span>
           </div>

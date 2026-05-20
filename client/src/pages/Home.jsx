@@ -1,4 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+
+const HERO_IMG = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1920&q=85'
+const HERO_FALLBACK = 'linear-gradient(160deg, #0a1628 0%, #0d2550 50%, #0a1628 100%)'
 
 const GOLD = '#c9a84c'
 const GOLD_LT = '#e0c472'
@@ -6,33 +10,54 @@ const NAVY = '#0a1628'
 const NAVY_DEEP = '#060e1a'
 
 export default function Home() {
+  const [heroLoaded, setHeroLoaded] = useState(false)
+
   return (
     <div style={{ background: NAVY }}>
 
       {/* ── Hero ── */}
       <section style={{ position: 'relative', minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
 
-        {/* Animated aurora orbs */}
-        <div style={{ position: 'absolute', inset: 0, background: NAVY }}>
+        {/* Layer 0 — hotel photo */}
+        <div style={{ position: 'absolute', inset: 0, background: HERO_FALLBACK }}>
+          <img
+            src={HERO_IMG}
+            alt=""
+            aria-hidden="true"
+            fetchpriority="high"
+            decoding="async"
+            onLoad={() => setHeroLoaded(true)}
+            style={{
+              position: 'absolute', inset: 0,
+              width: '100%', height: '100%',
+              objectFit: 'cover', objectPosition: 'center 60%',
+              opacity: heroLoaded ? 1 : 0,
+              transition: 'opacity 0.9s ease',
+            }}
+          />
+        </div>
+
+        {/* Layer 1 — dark overlay so text stays readable */}
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: 'linear-gradient(to bottom, rgba(6,14,26,0.72) 0%, rgba(10,22,40,0.55) 45%, rgba(6,14,26,0.78) 100%)',
+        }} />
+
+        {/* Layer 2 — animated aurora orbs (toned down over photo) */}
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
           <div className="animate-aurora-1" style={{
             position: 'absolute', top: '20%', left: '22%',
             width: 520, height: 520, borderRadius: '50%',
-            background: `radial-gradient(circle, rgba(201,168,76,0.13) 0%, transparent 68%)`,
+            background: `radial-gradient(circle, rgba(201,168,76,0.09) 0%, transparent 68%)`,
           }} />
           <div className="animate-aurora-2" style={{
             position: 'absolute', bottom: '18%', right: '18%',
             width: 620, height: 620, borderRadius: '50%',
-            background: `radial-gradient(circle, rgba(26,58,110,0.45) 0%, transparent 68%)`,
-          }} />
-          <div className="animate-aurora-1" style={{
-            position: 'absolute', top: '55%', right: '30%',
-            width: 280, height: 280, borderRadius: '50%',
-            background: `radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 68%)`,
-            animationDelay: '-7s',
+            background: `radial-gradient(circle, rgba(10,22,40,0.35) 0%, transparent 68%)`,
           }} />
           {/* Subtle dot grid */}
           <div style={{
-            position: 'absolute', inset: 0, opacity: 0.025,
+            position: 'absolute', inset: 0, opacity: 0.018,
             backgroundImage: `radial-gradient(${GOLD} 1px, transparent 1px)`,
             backgroundSize: '32px 32px',
           }} />
