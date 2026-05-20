@@ -9,8 +9,9 @@ const PORT = process.env.PORT || 5000
 app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
 app.use(express.json())
 
-app.use('/api/health', require('./routes/health'))
-app.use('/api/rooms',  require('./routes/rooms'))
+app.use('/api/health',   require('./routes/health'))
+app.use('/api/rooms',    require('./routes/rooms'))
+app.use('/api/bookings', require('./routes/bookings'))
 
 // Warm up the database on startup
 getDb().then(() => {

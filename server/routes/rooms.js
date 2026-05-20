@@ -23,4 +23,24 @@ router.get('/', async (req, res) => {
   }
 })
 
+// GET /api/rooms/:id — single room
+router.get('/:id', async (req, res) => {
+  try {
+    const id = parseInt(req.params.id)
+    if (isNaN(id)) return res.status(400).json({ error: 'Invalid room ID' })
+    const db = await getDb()
+    const result = db.exec(
+      `SELECT id, room_number, floor, beds, ac, balcony, price_night
+       FROM rooms WHERE id = ${id} AND active = 1`
+    )
+    if (!result.length || !result[0].values.length) {
+      return res.status(404).json({ error: 'Room not found' })
+    }
+    const [{ columns, values }] = result
+    res.json(Object.fromEntries(columns.map((col, i) => [col, values[0][i]])))
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch room' })
+  }
+})
+
 module.exports = router

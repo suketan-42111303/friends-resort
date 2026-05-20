@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { rooms } from '../data/rooms'
 import FadeImage from '../components/FadeImage'
 
@@ -45,6 +46,7 @@ function getRoomImage(room) {
 
 function RoomCard({ room }) {
   const [hovered, setHovered] = useState(false)
+  const navigate = useNavigate()
 
   return (
     <article
@@ -144,6 +146,7 @@ function RoomCard({ room }) {
           </div>
 
           <button
+            onClick={() => navigate(`/book/${room.id}`)}
             style={{
               width: '100%',
               background: hovered ? GOLD_LT : GOLD,

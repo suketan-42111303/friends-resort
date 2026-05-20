@@ -97,6 +97,13 @@ body {
   box-shadow: 0 24px 60px rgba(201,168,76,.14), 0 8px 24px rgba(0,0,0,.45);
 }
 
+/* ── Date / time inputs use dark colour scheme ── */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  color-scheme: dark;
+}
+
 /* ── Scrollbar ── */
 ::-webkit-scrollbar       { width: 5px; }
 ::-webkit-scrollbar-track { background: #0a1628; }

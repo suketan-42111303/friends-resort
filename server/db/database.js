@@ -16,6 +16,8 @@ async function getDb() {
     runMigrations(db)
     save()
   }
+  // Always run incremental migrations so new columns are added to existing DBs
+  runAlterMigrations(db)
   return db
 }
 
@@ -24,6 +26,7 @@ function save() {
   fs.writeFileSync(DB_PATH, Buffer.from(db.export()))
 }
 
+// Run once: initial schema + seed data
 function runMigrations(db) {
   db.run(`
     CREATE TABLE IF NOT EXISTS rooms (
@@ -38,25 +41,27 @@ function runMigrations(db) {
     );
 
     CREATE TABLE IF NOT EXISTS bookings (
-      id            INTEGER PRIMARY KEY AUTOINCREMENT,
-      room_id       INTEGER NOT NULL,
-      guest_name    TEXT    NOT NULL,
-      guest_email   TEXT    NOT NULL,
-      guest_phone   TEXT    NOT NULL,
-      check_in      TEXT    NOT NULL,
-      check_out     TEXT    NOT NULL,
-      total_amount  INTEGER NOT NULL,
-      status        TEXT    NOT NULL DEFAULT 'pending',
+      id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+      room_id             INTEGER NOT NULL,
+      guest_name          TEXT    NOT NULL,
+      guest_email         TEXT    NOT NULL,
+      guest_phone         TEXT    NOT NULL,
+      check_in            TEXT    NOT NULL,
+      check_out           TEXT    NOT NULL,
+      total_amount        INTEGER NOT NULL,
+      status              TEXT    NOT NULL DEFAULT 'pending',
+      purpose_of_visit    TEXT,
+      num_adults          INTEGER NOT NULL DEFAULT 1,
+      num_children        INTEGER NOT NULL DEFAULT 0,
+      special_requests    TEXT,
       razorpay_order_id   TEXT,
       razorpay_payment_id TEXT,
-      created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+      created_at          TEXT    NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (room_id) REFERENCES rooms(id)
     );
   `)
 
-  // Seed rooms from the CLAUDE.md inventory
   const rooms = [
-    // Ground floor — all AC
     { number: 1,  floor: 1, beds: 2, ac: 1, balcony: 0, price: 4500 },
     { number: 2,  floor: 1, beds: 3, ac: 1, balcony: 0, price: 5500 },
     { number: 3,  floor: 1, beds: 2, ac: 1, balcony: 0, price: 4500 },
@@ -67,7 +72,6 @@ function runMigrations(db) {
     { number: 8,  floor: 1, beds: 2, ac: 1, balcony: 0, price: 4500 },
     { number: 9,  floor: 1, beds: 2, ac: 1, balcony: 0, price: 4500 },
     { number: 10, floor: 1, beds: 2, ac: 1, balcony: 0, price: 4500 },
-    // Second floor — 5 AC + 5 Non-AC
     { number: 11, floor: 2, beds: 3, ac: 1, balcony: 0, price: 5500 },
     { number: 12, floor: 2, beds: 3, ac: 1, balcony: 0, price: 5500 },
     { number: 13, floor: 2, beds: 3, ac: 1, balcony: 0, price: 5500 },
@@ -78,7 +82,6 @@ function runMigrations(db) {
     { number: 18, floor: 2, beds: 2, ac: 0, balcony: 0, price: 3500 },
     { number: 19, floor: 2, beds: 3, ac: 0, balcony: 0, price: 4000 },
     { number: 20, floor: 2, beds: 3, ac: 0, balcony: 0, price: 4000 },
-    // Third floor — all Non-AC
     { number: 21, floor: 3, beds: 1, ac: 0, balcony: 0, price: 3000 },
     { number: 22, floor: 3, beds: 1, ac: 0, balcony: 0, price: 3000 },
     { number: 23, floor: 3, beds: 1, ac: 0, balcony: 0, price: 3000 },
@@ -101,4 +104,35 @@ function runMigrations(db) {
   stmt.free()
 }
 
-module.exports = { getDb, save }
+// Idempotent: adds new columns to existing DBs (silently ignores if already present)
+function runAlterMigrations(db) {
+  const columns = [
+    'ALTER TABLE bookings ADD COLUMN purpose_of_visit TEXT',
+    'ALTER TABLE bookings ADD COLUMN num_adults INTEGER NOT NULL DEFAULT 1',
+    'ALTER TABLE bookings ADD COLUMN num_children INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE bookings ADD COLUMN special_requests TEXT',
+  ]
+  for (const sql of columns) {
+    try { db.run(sql) } catch (_) { /* column already exists */ }
+  }
+}
+
+// Parameterised SELECT helpers
+function queryOne(db, sql, params = []) {
+  const stmt = db.prepare(sql)
+  stmt.bind(params)
+  const row = stmt.step() ? stmt.getAsObject() : null
+  stmt.free()
+  return row
+}
+
+function queryAll(db, sql, params = []) {
+  const stmt = db.prepare(sql)
+  stmt.bind(params)
+  const rows = []
+  while (stmt.step()) rows.push(stmt.getAsObject())
+  stmt.free()
+  return rows
+}
+
+module.exports = { getDb, save, queryOne, queryAll }
