@@ -2,6 +2,14 @@ const express = require('express')
 const router = express.Router()
 const { getDb, save, queryOne } = require('../db/database')
 
+// Strip non-digits, remove leading +91 / 91 / 0, keep last 10 digits
+function normalizePhone(phone) {
+  const d = String(phone).replace(/\D/g, '')
+  if (d.length === 12 && d.startsWith('91')) return d.slice(2)
+  if (d.length === 11 && d.startsWith('0')) return d.slice(1)
+  return d.slice(-10)
+}
+
 // POST /api/bookings — create a new pending booking
 router.post('/', async (req, res) => {
   try {
@@ -17,8 +25,6 @@ router.post('/', async (req, res) => {
     }
 
     const db = await getDb()
-
-    // Verify room exists and is active
     const room = queryOne(db, 'SELECT id, beds FROM rooms WHERE id = ? AND active = 1', [room_id])
     if (!room) return res.status(404).json({ error: 'Room not found' })
 
@@ -30,21 +36,61 @@ router.post('/', async (req, res) => {
       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
     `, [
       room_id, guest_name, guest_email, guest_phone,
-      check_in, check_out, total_amount,
-      purpose_of_visit,
-      parseInt(num_adults) || 1,
-      parseInt(num_children) || 0,
-      special_requests || '',
+      check_in, check_out, total_amount, purpose_of_visit,
+      parseInt(num_adults) || 1, parseInt(num_children) || 0, special_requests || '',
     ])
 
     const row = queryOne(db, 'SELECT last_insert_rowid() AS id')
-    const bookingId = row.id
     save()
-
-    res.status(201).json({ id: bookingId, status: 'pending' })
+    res.status(201).json({ id: row.id, status: 'pending' })
   } catch (err) {
     console.error('Create booking error:', err)
     res.status(500).json({ error: 'Failed to create booking' })
+  }
+})
+
+// GET /api/bookings/lookup?ref=FR-000002&phone=9876543210
+// Must be defined BEFORE /:id so "lookup" isn't treated as an ID parameter.
+router.get('/lookup', async (req, res) => {
+  try {
+    const { ref, phone } = req.query
+    if (!ref || !phone) {
+      return res.status(400).json({ error: 'Booking reference and phone number are required' })
+    }
+
+    const match = String(ref).trim().match(/^FR-(\d+)$/i)
+    if (!match) {
+      return res.status(400).json({ error: 'Invalid booking reference format. Use FR-XXXXXX (e.g. FR-000002)' })
+    }
+
+    const id = parseInt(match[1])
+    const db = await getDb()
+    const booking = queryOne(db, `
+      SELECT
+        b.id, b.room_id, b.guest_name, b.guest_email, b.guest_phone,
+        b.check_in, b.check_out, b.total_amount, b.status,
+        b.purpose_of_visit, b.num_adults, b.num_children,
+        b.special_requests, b.rejection_reason, b.created_at,
+        r.room_number, r.floor, r.beds, r.ac, r.balcony, r.price_night
+      FROM bookings b
+      JOIN rooms r ON r.id = b.room_id
+      WHERE b.id = ?
+    `, [id])
+
+    if (!booking) {
+      return res.status(404).json({ error: 'No booking found with this reference and phone number. Please check your details and try again.' })
+    }
+
+    // Normalize both stored phone and provided phone before comparing
+    if (normalizePhone(booking.guest_phone) !== normalizePhone(phone)) {
+      return res.status(404).json({ error: 'No booking found with this reference and phone number. Please check your details and try again.' })
+    }
+
+    console.log(`[LOOKUP] Found booking ${id} for ${booking.guest_name}, status: ${booking.status}`)
+    res.json(booking)
+  } catch (err) {
+    console.error('Lookup error:', err)
+    res.status(500).json({ error: 'Failed to look up booking' })
   }
 })
 
@@ -59,8 +105,8 @@ router.get('/:id', async (req, res) => {
       SELECT
         b.id, b.room_id, b.guest_name, b.guest_email, b.guest_phone,
         b.check_in, b.check_out, b.total_amount, b.status,
-        b.purpose_of_visit, b.num_adults, b.num_children, b.special_requests,
-        b.created_at,
+        b.purpose_of_visit, b.num_adults, b.num_children,
+        b.special_requests, b.rejection_reason, b.created_at,
         r.room_number, r.floor, r.beds, r.ac, r.balcony, r.price_night
       FROM bookings b
       JOIN rooms r ON r.id = b.room_id

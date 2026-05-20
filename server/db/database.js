@@ -14,10 +14,10 @@ async function getDb() {
   } else {
     db = new SQL.Database()
     runMigrations(db)
-    save()
   }
   // Always run incremental migrations so new columns are added to existing DBs
   runAlterMigrations(db)
+  save() // persist schema changes to disk immediately
   return db
 }
 
@@ -111,6 +111,8 @@ function runAlterMigrations(db) {
     'ALTER TABLE bookings ADD COLUMN num_adults INTEGER NOT NULL DEFAULT 1',
     'ALTER TABLE bookings ADD COLUMN num_children INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE bookings ADD COLUMN special_requests TEXT',
+    'ALTER TABLE bookings ADD COLUMN rejection_reason TEXT',
+    'ALTER TABLE rooms    ADD COLUMN under_maintenance INTEGER NOT NULL DEFAULT 0',
   ]
   for (const sql of columns) {
     try { db.run(sql) } catch (_) { /* column already exists */ }

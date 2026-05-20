@@ -37,8 +37,9 @@ export default function Navbar() {
 
         {/* Desktop links */}
         <div className="hidden md:flex items-center gap-8">
-          <NavLink to="/"      active={location.pathname === '/'}>Home</NavLink>
-          <NavLink to="/rooms" active={location.pathname === '/rooms'}>Rooms</NavLink>
+          <NavLink to="/"           active={location.pathname === '/'}>Home</NavLink>
+          <NavLink to="/rooms"      active={location.pathname === '/rooms'}>Rooms</NavLink>
+          <NavLink to="/my-booking" active={location.pathname === '/my-booking'}>My Booking</NavLink>
         </div>
 
         {/* Book Now button */}
@@ -80,8 +81,9 @@ export default function Navbar() {
       {menuOpen && (
         <div className="animate-slide-down md:hidden px-6 py-4 flex flex-col gap-3 border-t"
              style={{ background: '#0a1628', borderColor: 'rgba(201,168,76,0.18)' }}>
-          <Link to="/"      className="text-white/80 hover:text-white py-2 text-sm tracking-wider uppercase">Home</Link>
-          <Link to="/rooms" className="text-white/80 hover:text-white py-2 text-sm tracking-wider uppercase">Rooms</Link>
+          <Link to="/"           className="text-white/80 hover:text-white py-2 text-sm tracking-wider uppercase">Home</Link>
+          <Link to="/rooms"      className="text-white/80 hover:text-white py-2 text-sm tracking-wider uppercase">Rooms</Link>
+          <Link to="/my-booking" className="text-white/80 hover:text-white py-2 text-sm tracking-wider uppercase">My Booking</Link>
           <Link to="/rooms" className="text-center font-bold text-sm tracking-wider uppercase py-2.5 rounded mt-1"
                 style={{ background: '#c9a84c', color: '#0a1628' }}>
             Book Now
