@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GOLD, NAVY, NAVY_DEEP, FLOOR_NAMES, bookingRef, formatDate, nightsCount } from '../utils/booking'
+// import { loadRazorpayScript, createOrder, verifyPayment } from '../utils/paymentApi'
 
 const GREEN = '#22c55e'
 const RED   = '#ef4444'
@@ -17,6 +18,14 @@ function Row({ label, value, gold }) {
 }
 
 function statusConfig(status) {
+  if (status === 'paid') return {
+    bg:      'rgba(34,197,94,0.1)',
+    border:  'rgba(34,197,94,0.35)',
+    dot:     GREEN,
+    color:   GREEN,
+    label:   'Payment Confirmed',
+    icon:    '🎉',
+  }
   if (status === 'approved') return {
     bg:      'rgba(34,197,94,0.1)',
     border:  'rgba(34,197,94,0.35)',
@@ -49,6 +58,58 @@ export default function MyBooking() {
   const [booking, setBooking] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError]   = useState('')
+  const [payState, setPayState] = useState('idle') // 'idle' | 'loading' | 'success' | 'error'
+  const [payError, setPayError] = useState('')
+
+  // async function handlePay() {
+  //   setPayState('loading')
+  //   setPayError('')
+  //   try {
+  //     await loadRazorpayScript()
+  //     const order = await createOrder(booking.id, phone)
+  //     await new Promise((resolve, reject) => {
+  //       const rzp = new window.Razorpay({
+  //         key:         order.keyId,
+  //         amount:      order.amount,
+  //         currency:    order.currency,
+  //         order_id:    order.orderId,
+  //         name:        "Friends' Resort",
+  //         description: `Booking ${bookingRef(booking.id)}`,
+  //         prefill: {
+  //           name:    booking.guest_name,
+  //           email:   booking.guest_email,
+  //           contact: booking.guest_phone,
+  //         },
+  //         theme: { color: '#c9a84c' },
+  //         handler: async (response) => {
+  //           try {
+  //             await verifyPayment({
+  //               razorpay_order_id:   response.razorpay_order_id,
+  //               razorpay_payment_id: response.razorpay_payment_id,
+  //               razorpay_signature:  response.razorpay_signature,
+  //               bookingId:           booking.id,
+  //             })
+  //             setBooking(b => ({ ...b, status: 'paid' }))
+  //             setPayState('success')
+  //             resolve()
+  //           } catch (err) {
+  //             reject(err)
+  //           }
+  //         },
+  //         modal: {
+  //           ondismiss: () => {
+  //             setPayState('idle')
+  //             resolve()
+  //           },
+  //         },
+  //       })
+  //       rzp.open()
+  //     })
+  //   } catch (err) {
+  //     setPayError(err.message || 'Payment failed. Please try again.')
+  //     setPayState('error')
+  //   }
+  // }
 
   async function lookup(e) {
     e.preventDefault()
@@ -151,20 +212,31 @@ export default function MyBooking() {
                 </span>
               </div>
 
-              {/* Approved → Pay Now */}
+              {/* Approved → Payment coming soon notice */}
               {booking.status === 'approved' && (
+                <div style={{ marginTop: 4 }}>
+                  <div style={{
+                    background: 'rgba(201,168,76,0.08)',
+                    border: '1px solid rgba(201,168,76,0.3)',
+                    borderRadius: 8, padding: '14px 18px',
+                    textAlign: 'center',
+                  }}>
+                    <p style={{ color: GOLD, fontWeight: 700, fontSize: '0.88rem', marginBottom: 6 }}>
+                      Payment gateway is currently under progress. We will update you soon!
+                    </p>
+                    <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.78rem' }}>
+                      Until then, please contact the owner directly to confirm your booking.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Paid → confirmation */}
+              {booking.status === 'paid' && (
                 <div>
-                  <button
-                    onClick={() => alert('Secure Razorpay payment coming soon.\nPlease contact the resort to complete payment.')}
-                    style={{
-                      background: GREEN, color: '#fff', fontWeight: 700, fontSize: 11,
-                      letterSpacing: '2px', textTransform: 'uppercase',
-                      padding: '12px 32px', borderRadius: 5, border: 'none', cursor: 'pointer',
-                      boxShadow: '0 0 20px rgba(34,197,94,0.3)',
-                    }}>
-                    Pay Now →
-                  </button>
-                  <p style={{ color: 'rgba(34,197,94,0.6)', fontSize: '0.72rem', marginTop: 6 }}>Secured by Razorpay</p>
+                  <p style={{ color: GREEN, fontSize: '0.88rem', fontWeight: 600, marginTop: 8 }}>
+                    Your payment was received. See you at the resort!
+                  </p>
                 </div>
               )}
 

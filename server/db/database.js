@@ -8,16 +8,23 @@ let db = null
 
 async function getDb() {
   if (db) return db
-  const SQL = await initSqlJs()
-  if (fs.existsSync(DB_PATH)) {
-    db = new SQL.Database(fs.readFileSync(DB_PATH))
-  } else {
-    db = new SQL.Database()
-    runMigrations(db)
+  try {
+    const SQL = await initSqlJs()
+    if (fs.existsSync(DB_PATH)) {
+      db = new SQL.Database(fs.readFileSync(DB_PATH))
+    } else {
+      db = new SQL.Database()
+      runMigrations(db)
+    }
+    db.run('PRAGMA journal_mode=WAL')
+    db.run('PRAGMA synchronous=NORMAL')
+    // Always run incremental migrations so new columns/tables are added to existing DBs
+    runAlterMigrations(db)
+    save() // persist schema changes to disk immediately
+  } catch (err) {
+    console.error('Failed to open database:', err)
+    process.exit(1)
   }
-  // Always run incremental migrations so new columns are added to existing DBs
-  runAlterMigrations(db)
-  save() // persist schema changes to disk immediately
   return db
 }
 
@@ -38,6 +45,11 @@ function runMigrations(db) {
       balcony     INTEGER NOT NULL DEFAULT 0,
       price_night INTEGER NOT NULL,
       active      INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS owner_sessions (
+      token      TEXT    PRIMARY KEY,
+      created_at INTEGER NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS bookings (
@@ -104,8 +116,16 @@ function runMigrations(db) {
   stmt.free()
 }
 
-// Idempotent: adds new columns to existing DBs (silently ignores if already present)
+// Idempotent: adds new columns/tables to existing DBs (silently ignores if already present)
 function runAlterMigrations(db) {
+  // Ensure owner_sessions exists on databases created before this table was added
+  try {
+    db.run(`CREATE TABLE IF NOT EXISTS owner_sessions (
+      token      TEXT    PRIMARY KEY,
+      created_at INTEGER NOT NULL
+    )`)
+  } catch (_) {}
+
   const columns = [
     'ALTER TABLE bookings ADD COLUMN purpose_of_visit TEXT',
     'ALTER TABLE bookings ADD COLUMN num_adults INTEGER NOT NULL DEFAULT 1',
@@ -113,6 +133,7 @@ function runAlterMigrations(db) {
     'ALTER TABLE bookings ADD COLUMN special_requests TEXT',
     'ALTER TABLE bookings ADD COLUMN rejection_reason TEXT',
     'ALTER TABLE rooms    ADD COLUMN under_maintenance INTEGER NOT NULL DEFAULT 0',
+    'ALTER TABLE bookings ADD COLUMN paid_at TEXT',
   ]
   for (const sql of columns) {
     try { db.run(sql) } catch (_) { /* column already exists */ }

@@ -1,5 +1,6 @@
 const express = require('express')
 const router = express.Router()
+const { body, validationResult } = require('express-validator')
 const { getDb, save, queryOne } = require('../db/database')
 
 // Strip non-digits, remove leading +91 / 91 / 0, keep last 10 digits
@@ -10,19 +11,30 @@ function normalizePhone(phone) {
   return d.slice(-10)
 }
 
+const createBookingRules = [
+  body('room_id').isInt({ min: 1 }).withMessage('Invalid room ID'),
+  body('guest_name').trim().notEmpty().withMessage('Guest name is required'),
+  body('guest_email').isEmail().withMessage('Valid email is required'),
+  body('guest_phone').trim().notEmpty().withMessage('Phone number is required'),
+  body('check_in').isDate().withMessage('Valid check-in date is required'),
+  body('check_out').isDate().withMessage('Valid check-out date is required'),
+  body('total_amount').isInt({ min: 1 }).withMessage('Invalid amount'),
+  body('purpose_of_visit').trim().notEmpty().withMessage('Purpose of visit is required'),
+  body('num_adults').optional().isInt({ min: 1, max: 10 }).withMessage('Invalid adult count'),
+  body('num_children').optional().isInt({ min: 0, max: 10 }).withMessage('Invalid children count'),
+]
+
 // POST /api/bookings — create a new pending booking
-router.post('/', async (req, res) => {
+router.post('/', createBookingRules, async (req, res) => {
+  const errors = validationResult(req)
+  if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg })
+
   try {
     const {
       room_id, guest_name, guest_email, guest_phone,
       check_in, check_out, total_amount,
       purpose_of_visit, num_adults, num_children, special_requests,
     } = req.body
-
-    if (!room_id || !guest_name || !guest_email || !guest_phone ||
-        !check_in || !check_out || !purpose_of_visit || !total_amount) {
-      return res.status(400).json({ error: 'Missing required fields' })
-    }
 
     const db = await getDb()
     const room = queryOne(db, 'SELECT id, beds FROM rooms WHERE id = ? AND active = 1', [room_id])

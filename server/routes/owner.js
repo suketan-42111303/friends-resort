@@ -1,26 +1,50 @@
 const express = require('express')
 const router = express.Router()
+const { body, validationResult } = require('express-validator')
 const { getDb, save, queryOne, queryAll } = require('../db/database')
-const { activeTokens, generateToken, ownerAuth } = require('../middleware/ownerAuth')
+const { generateToken, ownerAuth } = require('../middleware/ownerAuth')
 
 const OWNER_USERNAME = 'admin'
 const OWNER_PASSWORD = 'friends@resort123'
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
-router.post('/login', (req, res) => {
-  const { username, password } = req.body || {}
+const loginRules = [
+  body('username').trim().notEmpty().withMessage('Username is required'),
+  body('password').notEmpty().withMessage('Password is required'),
+]
+
+router.post('/login', loginRules, async (req, res) => {
+  const errors = validationResult(req)
+  if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg })
+
+  const { username, password } = req.body
   if (username === OWNER_USERNAME && password === OWNER_PASSWORD) {
-    const token = generateToken()
-    activeTokens.add(token)
-    return res.json({ token })
+    try {
+      const token = generateToken()
+      const db    = await getDb()
+      db.run('INSERT INTO owner_sessions (token, created_at) VALUES (?, ?)', [token, Date.now()])
+      save()
+      return res.json({ token })
+    } catch (err) {
+      console.error('[LOGIN] Error:', err)
+      return res.status(500).json({ error: 'Login failed' })
+    }
   }
   res.status(401).json({ error: 'Invalid username or password' })
 })
 
-router.post('/logout', ownerAuth, (req, res) => {
-  activeTokens.delete(req.headers['x-owner-token'])
-  res.json({ ok: true })
+router.post('/logout', ownerAuth, async (req, res) => {
+  try {
+    const token = req.headers['x-owner-token']
+    const db    = await getDb()
+    db.run('DELETE FROM owner_sessions WHERE token = ?', [token])
+    save()
+    res.json({ ok: true })
+  } catch (err) {
+    console.error('[LOGOUT] Error:', err)
+    res.status(500).json({ error: 'Logout failed' })
+  }
 })
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
@@ -34,11 +58,11 @@ router.get('/stats', ownerAuth, async (req, res) => {
     const totalRooms       = Number(queryOne(db, 'SELECT COUNT(*) AS n FROM rooms')?.n ?? 0)
     const pendingCount     = Number(queryOne(db, "SELECT COUNT(*) AS n FROM bookings WHERE status = 'pending'")?.n ?? 0)
     const bookedToday      = Number(queryOne(db,
-      "SELECT COUNT(DISTINCT room_id) AS n FROM bookings WHERE status = 'approved' AND check_in <= ? AND check_out > ?",
+      "SELECT COUNT(DISTINCT room_id) AS n FROM bookings WHERE status IN ('approved','paid') AND check_in <= ? AND check_out > ?",
       [today, today])?.n ?? 0)
     const availableToday   = totalRooms - bookedToday
     const revenueThisMonth = Number(queryOne(db,
-      "SELECT COALESCE(SUM(total_amount),0) AS n FROM bookings WHERE status = 'approved' AND substr(check_in,1,7) = ?",
+      "SELECT COALESCE(SUM(total_amount),0) AS n FROM bookings WHERE status IN ('approved','paid') AND substr(check_in,1,7) = ?",
       [yearMonth])?.n ?? 0)
     const bookingsThisMonth = Number(queryOne(db,
       "SELECT COUNT(*) AS n FROM bookings WHERE substr(created_at,1,7) = ?",
