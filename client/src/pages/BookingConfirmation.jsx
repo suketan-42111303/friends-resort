@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { GOLD, NAVY, NAVY_DEEP, FLOOR_NAMES, bookingRef, formatDate } from '../utils/booking'
+import { API_BASE } from '../utils/ownerApi'
 
 const GREEN = '#22c55e'
 const RED   = '#ef4444'
@@ -76,7 +77,7 @@ export default function BookingConfirmation() {
   // Initial fetch
   useEffect(() => {
     window.scrollTo({ top: 0 })
-    fetch(`/api/bookings/${bookingId}`)
+    fetch(`${API_BASE}/api/bookings/${bookingId}`)
       .then(r => r.json())
       .then(d => {
         if (d.error) setError(d.error)
@@ -91,7 +92,7 @@ export default function BookingConfirmation() {
     if (!booking || booking.status !== 'pending') return
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/bookings/${bookingId}`)
+        const res = await fetch(`${API_BASE}/api/bookings/${bookingId}`)
         if (!res.ok) return
         const data = await res.json()
         if (data.status !== prevStatus.current) {

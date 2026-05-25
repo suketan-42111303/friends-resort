@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { GOLD, NAVY, NAVY_DEEP, FLOOR_NAMES, bookingRef, formatDate, nightsCount } from '../utils/booking'
+import { API_BASE } from '../utils/ownerApi'
 // import { loadRazorpayScript, createOrder, verifyPayment } from '../utils/paymentApi'
 
 const GREEN = '#22c55e'
@@ -116,7 +117,7 @@ export default function MyBooking() {
     setError(''); setBooking(null); setLoading(true)
     try {
       const params = new URLSearchParams({ ref: ref.trim(), phone: phone.trim() })
-      const res = await fetch(`/api/bookings/lookup?${params}`)
+      const res = await fetch(`${API_BASE}/api/bookings/lookup?${params}`)
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Lookup failed')
       setBooking(data)

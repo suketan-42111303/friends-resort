@@ -1,3 +1,5 @@
+import { API_BASE } from './ownerApi'
+
 const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js'
 let scriptPromise = null
 
@@ -16,7 +18,7 @@ export function loadRazorpayScript() {
 }
 
 export async function createOrder(bookingId, phone) {
-  const res  = await fetch('/api/payment/create-order', {
+  const res  = await fetch(`${API_BASE}/api/payment/create-order`, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify({ bookingId, phone }),
@@ -27,7 +29,7 @@ export async function createOrder(bookingId, phone) {
 }
 
 export async function verifyPayment(fields) {
-  const res  = await fetch('/api/payment/verify', {
+  const res  = await fetch(`${API_BASE}/api/payment/verify`, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify(fields),

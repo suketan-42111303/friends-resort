@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { GOLD, GOLD_LT, NAVY, NAVY_DEEP, RED, FLOOR_NAMES, bookingRef, formatDate } from '../utils/booking'
+import { API_BASE } from '../utils/ownerApi'
 
 function Row({ label, value, gold }) {
   return (
@@ -56,7 +57,7 @@ export default function BookingSummary() {
     setSubmitting(true)
     setApiError('')
     try {
-      const res = await fetch('/api/bookings', {
+      const res = await fetch(`${API_BASE}/api/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { setToken, getToken } from '../../utils/ownerApi'
+import { setToken, getToken, API_BASE } from '../../utils/ownerApi'
 
 const GOLD    = '#c9a84c'
 const GOLD_LT = '#e0c472'
@@ -25,7 +25,7 @@ export default function OwnerLogin() {
     setError('')
     setLoading(true)
     try {
-      const res = await fetch('/api/owner/login', {
+      const res = await fetch(`${API_BASE}/api/owner/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password }),

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import FadeImage from '../components/FadeImage'
+import { API_BASE } from '../utils/ownerApi'
 
 const GOLD     = '#c9a84c'
 const GOLD_LT  = '#e0c472'
@@ -193,7 +194,7 @@ export default function Rooms() {
       params.set('check_in', checkIn)
       params.set('check_out', checkOut)
     }
-    fetch(`/api/rooms?${params}`)
+    fetch(`${API_BASE}/api/rooms?${params}`)
       .then(r => r.json())
       .then(data => { setRooms(Array.isArray(data) ? data : []); setLoading(false) })
       .catch(() => { setRooms([]); setLoading(false) })

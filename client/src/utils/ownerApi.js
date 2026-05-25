@@ -1,3 +1,5 @@
+export const API_BASE = import.meta.env.VITE_API_URL || ''
+
 const TOKEN_KEY = 'ownerToken'
 
 export const getToken  = ()      => localStorage.getItem(TOKEN_KEY)
@@ -6,7 +8,7 @@ export const clearToken = ()     => localStorage.removeItem(TOKEN_KEY)
 
 export async function ownerFetch(url, options = {}) {
   const token = getToken()
-  const res = await fetch(url, {
+  const res = await fetch(`${API_BASE}${url}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
